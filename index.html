@@ -6,206 +6,276 @@
     <title>Моя Копилка</title>
     <style>
         :root {
-            --bg: #0f172a;
-            --card: #1e293b;
-            --primary: #3b82f6;
-            --primary-hover: #2563eb;
+            --bg-dark: #070510;
+            --card-bg: rgba(24, 16, 44, 0.72);
+            --card-border: rgba(168, 85, 247, 0.25);
+            --purple-main: #9333ea;
+            --purple-glow: #c084fc;
             --success: #10b981;
             --danger: #ef4444;
             --text: #f8fafc;
-            --muted: #94a3b8;
+            --muted: #a78bfa;
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-        body { background: var(--bg); color: var(--text); padding: 20px; max-width: 480px; margin: 0 auto; min-height: 100vh; }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text);
+            padding: 20px;
+            max-width: 480px;
+            margin: 0 auto;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Переливающийся черно-фиолетовый фон */
+        .aurora-bg {
+            position: fixed;
+            inset: -50%;
+            width: 200%;
+            height: 200%;
+            background: 
+                radial-gradient(circle at 30% 30%, rgba(126, 34, 206, 0.35), transparent 45%),
+                radial-gradient(circle at 70% 65%, rgba(88, 28, 135, 0.4), transparent 50%),
+                radial-gradient(circle at 50% 50%, #05030a 20%, #0c061a 100%);
+            animation: auroraMove 12s ease-in-out infinite alternate;
+            z-index: -2;
+            pointer-events: none;
+        }
+
+        @keyframes auroraMove {
+            0% { transform: translate(0, 0) rotate(0deg) scale(1); }
+            50% { transform: translate(-4%, 3%) rotate(4deg) scale(1.05); }
+            100% { transform: translate(3%, -4%) rotate(-3deg) scale(1.02); }
+        }
+
+        /* Контейнер для снега */
+        #snowCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        /* Экран загрузки (Анимация входа) */
+        #splashScreen {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, #1e0b36 0%, #05030a 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+
+        #splashScreen.hide {
+            opacity: 0;
+            transform: scale(1.08);
+            pointer-events: none;
+        }
+
+        .splash-coin {
+            width: 84px;
+            height: 84px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #a855f7, #581c87);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            box-shadow: 0 0 35px rgba(168, 85, 247, 0.7);
+            animation: coinPulse 1.4s ease-in-out infinite;
+            margin-bottom: 20px;
+        }
+
+        .splash-title {
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            background: linear-gradient(90deg, #fff, #d8b4fe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 16px;
+        }
+
+        .splash-bar {
+            width: 140px;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+
+        .splash-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #9333ea, #e879f9);
+            animation: loadFill 1.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        @keyframes coinPulse {
+            0%, 100% { transform: translateY(0) scale(1); box-shadow: 0 0 25px rgba(168, 85, 247, 0.6); }
+            50% { transform: translateY(-8px) scale(1.06); box-shadow: 0 0 45px rgba(192, 132, 252, 0.95); }
+        }
+
+        @keyframes loadFill {
+            to { width: 100%; }
+        }
+
+        /* Основной интерфейс */
+        .app-content {
+            opacity: 0;
+            transform: translateY(15px);
+            transition: opacity 0.6s ease 0.2s, transform 0.6s ease 0.2s;
+        }
+
+        .app-content.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+        .header h1 { font-size: 22px; font-weight: 800; text-shadow: 0 0 15px rgba(168, 85, 247, 0.5); }
         
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
-        .header h1 { font-size: 22px; font-weight: 700; }
-        .btn-settings { background: var(--card); border: none; color: var(--text); padding: 8px 12px; border-radius: 10px; font-size: 14px; cursor: pointer; }
+        .btn-settings {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(12px);
+            color: var(--text);
+            padding: 8px 14px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .btn-settings:active { transform: scale(0.95); }
 
-        .card { background: var(--card); border-radius: 20px; padding: 22px; margin-bottom: 18px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
-        .goal-title { font-size: 15px; color: var(--muted); margin-bottom: 6px; }
-        .balance { font-size: 36px; font-weight: 800; margin-bottom: 4px; color: var(--text); }
-        .target-text { font-size: 14px; color: var(--muted); margin-bottom: 18px; }
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(16px);
+            border-radius: 22px;
+            padding: 22px;
+            margin-bottom: 18px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+            position: relative;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
 
-        .progress-bg { background: #334155; height: 14px; border-radius: 99px; overflow: hidden; margin-bottom: 8px; }
-        .progress-fill { background: linear-gradient(90deg, #3b82f6, #10b981); height: 100%; width: 0%; transition: width 0.4s ease; border-radius: 99px; }
-        .progress-info { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+        /* Анимации карточки при пополнении и снятии */
+        .card.anim-add {
+            animation: cardPopAdd 0.55s ease;
+            border-color: rgba(16, 185, 129, 0.8);
+            box-shadow: 0 0 30px rgba(16, 185, 129, 0.35);
+        }
 
-        .input-group { display: flex; gap: 10px; margin-bottom: 12px; }
-        input { width: 100%; background: #0f172a; border: 1px solid #334155; color: var(--text); padding: 14px; border-radius: 12px; font-size: 16px; outline: none; }
-        input:focus { border-color: var(--primary); }
+        .card.anim-sub {
+            animation: cardShakeSub 0.5s ease;
+            border-color: rgba(239, 68, 68, 0.8);
+            box-shadow: 0 0 30px rgba(239, 68, 68, 0.35);
+        }
+
+        @keyframes cardPopAdd {
+            0% { transform: scale(1); }
+            35% { transform: scale(1.03); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes cardShakeSub {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-7px); }
+            40% { transform: translateX(7px); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(4px); }
+        }
+
+        /* Всплывающая сумма (+500 / -500) */
+        .floating-delta {
+            position: absolute;
+            top: 24px;
+            right: 24px;
+            font-size: 20px;
+            font-weight: 800;
+            pointer-events: none;
+            animation: floatUpFade 1s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        }
+
+        .floating-delta.plus { color: #34d399; text-shadow: 0 0 12px rgba(16, 185, 129, 0.7); }
+        .floating-delta.minus { color: #f87171; text-shadow: 0 0 12px rgba(239, 68, 68, 0.7); }
+
+        @keyframes floatUpFade {
+            0% { opacity: 0; transform: translateY(10px) scale(0.8); }
+            25% { opacity: 1; transform: translateY(0) scale(1.1); }
+            100% { opacity: 0; transform: translateY(-35px) scale(0.95); }
+        }
+
+        .goal-title { font-size: 14px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+        .balance { font-size: 38px; font-weight: 800; margin-bottom: 4px; color: #fff; transition: color 0.3s; }
+        .target-text { font-size: 14px; color: #cbd5e1; margin-bottom: 18px; }
+
+        .progress-bg { background: rgba(15, 10, 30, 0.8); height: 14px; border-radius: 99px; overflow: hidden; margin-bottom: 8px; border: 1px solid rgba(168, 85, 247, 0.2); }
+        .progress-fill {
+            background: linear-gradient(90deg, #7e22ce, #c084fc, #e879f9);
+            background-size: 200% 100%;
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border-radius: 99px;
+            box-shadow: 0 0 12px rgba(192, 132, 252, 0.7);
+            animation: shimmerBar 3s linear infinite;
+        }
+
+        @keyframes shimmerBar {
+            0% { background-position: 100% 0; }
+            100% { background-position: -100% 0; }
+        }
+
+        .progress-info { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); font-weight: 500; }
+
+        .input-group { margin-bottom: 12px; }
+        input {
+            width: 100%;
+            background: rgba(10, 6, 22, 0.75);
+            border: 1px solid rgba(168, 85, 247, 0.3);
+            color: var(--text);
+            padding: 14px;
+            border-radius: 14px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        input:focus { border-color: var(--purple-glow); box-shadow: 0 0 15px rgba(168, 85, 247, 0.25); }
 
         .quick-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
-        .quick-btn { background: #334155; border: none; color: var(--text); padding: 10px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
-        .quick-btn:active { transform: scale(0.97); }
+        .quick-btn {
+            background: rgba(147, 51, 234, 0.2);
+            border: 1px solid rgba(168, 85, 247, 0.3);
+            color: #e9d5ff;
+            padding: 10px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.15s, background 0.2s;
+        }
+        .quick-btn:active { transform: scale(0.94); background: rgba(147, 51, 234, 0.4); }
 
         .action-btns { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
-        .btn { border: none; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; color: #fff; }
-        .btn-add { background: var(--success); }
-        .btn-sub { background: var(--danger); }
-        .btn:active { opacity: 0.9; }
-
-        .history-title { font-size: 16px; font-weight: 600; margin-bottom: 12px; color: var(--muted); }
-        .history-list { list-style: none; }
-        .history-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #334155; font-size: 14px; }
-        .history-item:last-child { border-bottom: none; }
-        .plus { color: var(--success); font-weight: 600; }
-        .minus { color: var(--danger); font-weight: 600; }
-        .date { font-size: 12px; color: var(--muted); display: block; margin-top: 2px; }
-
-        /* Модальное окно настроек */
-        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); align-items: center; justify-content: center; padding: 20px; }
-        .modal.active { display: flex; }
-        .modal-content { background: var(--card); width: 100%; max-width: 400px; padding: 22px; border-radius: 20px; }
-        .modal-content h2 { margin-bottom: 16px; font-size: 18px; }
-        .modal-content label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; margin-top: 12px; }
-        .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
-    </style>
-</head>
-<body>
-
-    <div class="header">
-        <h1>💰 Копилка</h1>
-        <button class="btn-settings" onclick="openSettings()">⚙️ Цель</button>
-    </div>
-
-    <div class="card">
-        <div class="goal-title" id="displayGoal">На мечту</div>
-        <div class="balance" id="displayBalance">0 ₽</div>
-        <div class="target-text">Цель: <span id="displayTarget">10 000</span> ₽</div>
-
-        <div class="progress-bg">
-            <div class="progress-fill" id="progressBar"></div>
-        </div>
-        <div class="progress-info">
-            <span id="percentText">0%</span>
-            <span id="leftText">Осталось: 10 000 ₽</span>
-        </div>
-    </div>
-
-    <div class="card">
-        <div class="input-group">
-            <input type="number" id="amountInput" placeholder="Введите сумму..." inputmode="numeric">
-        </div>
-        <div class="quick-btns">
-            <button class="quick-btn" onclick="setAmount(100)">+100 ₽</button>
-            <button class="quick-btn" onclick="setAmount(500)">+500 ₽</button>
-            <button class="quick-btn" onclick="setAmount(1000)">+1 000 ₽</button>
-        </div>
-        <div class="action-btns">
-            <button class="btn btn-add" onclick="updateBalance(true)">Пополнить</button>
-            <button class="btn btn-sub" onclick="updateBalance(false)">Снять</button>
-        </div>
-    </div>
-
-    <div class="card">
-        <div class="history-title">История операций</div>
-        <ul class="history-list" id="historyList"></ul>
-    </div>
-
-    <!-- Настройки цели -->
-    <div class="modal" id="settingsModal">
-        <div class="modal-content">
-            <h2>Настройка цели</h2>
-            <label>Название цели</label>
-            <input type="text" id="goalInput" placeholder="Например: Новый телефон">
-            <label>Сумма цели (₽)</label>
-            <input type="number" id="targetInput" placeholder="50000" inputmode="numeric">
-            <div class="modal-actions">
-                <button class="btn btn-add" style="flex:1" onclick="saveSettings()">Сохранить</button>
-                <button class="btn" style="background:#475569" onclick="closeSettings()">Отмена</button>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        let data = JSON.parse(localStorage.getItem('kopilkaData')) || {
-            goal: 'На мечту',
-            target: 10000,
-            balance: 0,
-            history: []
-        };
-
-        function formatNum(num) {
-            return num.toLocaleString('ru-RU');
+        .btn {
+            border: none;
+            padding: 15px;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            color: #fff;
+            transition: transform 0.15s, filter 0.2s;
         }
-
-        function render() {
-            document.getElementById('displayGoal').innerText = data.goal;
-            document.getElementById('displayBalance').innerText = formatNum(data.balance) + ' ₽';
-            document.getElementById('displayTarget').innerText = formatNum(data.target);
-
-            let percent = data.target > 0 ? Math.min(100, Math.round((data.balance / data.target) * 100)) : 0;
-            let left = Math.max(0, data.target - data.balance);
-
-            document.getElementById('progressBar').style.width = percent + '%';
-            document.getElementById('percentText').innerText = percent + '%';
-            document.getElementById('leftText').innerText = left > 0 ? `Осталось: ${formatNum(left)} ₽` : 'Цель достигнута! 🎉';
-
-            const list = document.getElementById('historyList');
-            list.innerHTML = data.history.length ? '' : '<li style="color:#64748b; font-size:14px;">Пока нет операций</li>';
-            
-            data.history.slice(0, 15).forEach(item => {
-                const li = document.createElement('li');
-                li.className = 'history-item';
-                li.innerHTML = `
-                    <div>
-                        <span>${item.type === 'add' ? 'Пополнение' : 'Снятие'}</span>
-                        <span class="date">${item.date}</span>
-                    </div>
-                    <span class="${item.type === 'add' ? 'plus' : 'minus'}">
-                        ${item.type === 'add' ? '+' : '-'}${formatNum(item.amount)} ₽
-                    </span>
-                `;
-                list.appendChild(li);
-            });
-
-            localStorage.setItem('kopilkaData', JSON.stringify(data));
-        }
-
-        function setAmount(val) {
-            const input = document.getElementById('amountInput');
-            input.value = (Number(input.value) || 0) + val;
-        }
-
-        function updateBalance(isAdd) {
-            const input = document.getElementById('amountInput');
-            const val = Number(input.value);
-            if (!val || val <= 0) return;
-
-            if (!isAdd && val > data.balance) {
-                alert('Недостаточно средств в копилке');
-                return;
-            }
-
-            data.balance = isAdd ? data.balance + val : data.balance - val;
-            const now = new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-            
-            data.history.unshift({ type: isAdd ? 'add' : 'sub', amount: val, date: now });
-            input.value = '';
-            render();
-        }
-
-        function openSettings() {
-            document.getElementById('goalInput').value = data.goal;
-            document.getElementById('targetInput').value = data.target;
-            document.getElementById('settingsModal').classList.add('active');
-        }
-
-        function closeSettings() {
-            document.getElementById('settingsModal').classList.remove('active');
-        }
-
-        function saveSettings() {
-            const newGoal = document.getElementById('goalInput').value.trim();
-            const newTarget = Number(document.getElementById('targetInput').value);
-            if (newGoal) data.goal = newGoal;
-            if (newTarget > 0) data.target = newTarget;
-            closeSettings();
-            render();
-        }
-
-        render();
-    </script>
-</body>
-</html>
+        .btn:active { transform: scale(0.95); }
